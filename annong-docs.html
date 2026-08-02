@@ -758,7 +758,7 @@ body{font-family:Arial,sans-serif;background:#f0f0f0;color:#1a1a1a;}
     <div id="matDoSauRieng" class="field" style="display:none;"><label>Khoảng cách trồng (sầu riêng)</label>
       <select id="tcSauRiengKC">
         <optgroup label="── Dữ liệu thực tế ──">
-          <option value="4000000" data-kc="9x20" data-cpm="2">9×20m (cây đôi) — ~110 cây/ha ✅</option>
+          <option value="4000000" data-kc="9x20" data-cpm="2">9×20m (cây đôi) — ~111 cây/ha ✅</option>
           <option value="6000000" data-kc="9x9">9×9m — ~123 cây/ha ✅</option>
         </optgroup>
         <optgroup label="── Ước tính ──">
@@ -2632,8 +2632,6 @@ function generateBGTK(){
       <tr class="sub-row"><td colspan="5">TỔNG PHÍ DỊCH VỤ KS–TV–TK (chưa VAT) &nbsp;— 5% × ${fmtFull(vtTotal)}</td><td>${fmtFull(phiNoVat)}</td></tr>
       <tr class="vat-row"><td colspan="5">Thuế VAT (10%)</td><td>${fmtFull(vat)}</td></tr>
       <tr class="grand-row"><td colspan="5">TỔNG THANH TOÁN (đã VAT 10%)</td><td>${fmtFull(phiVat)}</td></tr>
-      <tr><td colspan="6" style="background:#F9FBE7;padding:6px 8px;font-size:11px;color:#555;border:1px solid #D7EDD9;font-style:italic;">
-        Bằng chữ: <strong>${numToWords(phiVat)} đồng chẵn</strong> (đã bao gồm VAT 10%)</td></tr>
     </tfoot>
   </table>
 
@@ -2662,22 +2660,10 @@ function generateBGTK(){
   <div style="page-break-inside:avoid;break-inside:avoid;">
     <div class="sec"><div class="sec-bar"></div><div class="sec-lbl">V. Hồ Sơ Bàn Giao &amp; Điều Khoản</div></div>
     <table class="t-terms">
-      <tr><td>Bàn giao khi 100%</td><td>KMZ/KML ranh giới vườn; bản vẽ PDF hệ thống tưới (tổng thể + chi tiết thi công); bản vẽ 3D trạm bơm; dự toán vật tư Excel chi tiết; thuyết minh dự án PDF; họp trình bày phương án. <strong>Toàn bộ hồ sơ chỉ bàn giao sau khi thanh toán đủ 100%.</strong></td></tr>
-      <tr><td>Bàn giao khi 50%</td><td>Phương án sơ bộ: loại ống, đầu tưới dự kiến, đường kính ống chính, công suất bơm, số ca tưới, diện tích/ca, dung tích hồ chứa. <strong>Không bàn giao bản vẽ chi tiết và thuyết minh.</strong></td></tr>
       <tr><td>Thời gian thực hiện</td><td>10–15 ngày làm việc kể từ khi xác nhận đủ thông tin và thanh toán đợt 1.</td></tr>
       <tr><td>Hiệu lực báo giá</td><td>7 ngày kể từ ngày lập — hết hiệu lực ngày <strong>${hieuLuc}</strong>. Sau ngày này đơn giá có thể thay đổi.</td></tr>
-      <tr><td>Điều chỉnh phương án</td><td>Tối đa <strong>3 lần điều chỉnh miễn phí</strong> trong phạm vi thiết kế đã ký kết. Từ lần thứ 4 trở đi phụ thu theo thoả thuận.</td></tr>
       <tr><td>Điều chỉnh phí</td><td>Phí chính thức tính theo dự toán vật tư thực tế (5% × tổng vật tư chốt). Nếu quy mô thực tế lớn hơn phạm vi ban đầu, phí được tính lại theo quy mô thực tế và thông báo trước khi thực hiện phần phát sinh.</td></tr>
-      <tr><td>Bảo mật dữ liệu</td><td>Toàn bộ hồ sơ kỹ thuật, bản vẽ, dự toán và thông tin dự án được bảo mật; không chia sẻ với bên thứ ba khi chưa thanh toán đủ 100%.</td></tr>
     </table>
-
-    <!-- VI. XÁC NHẬN & KÝ KẾT -->
-    <div class="sec"><div class="sec-bar"></div><div class="sec-lbl">VI. Xác Nhận &amp; Ký Kết</div></div>
-    <p style="font-size:12px;color:#555;margin-bottom:12px;line-height:1.7;">Sau khi xác nhận báo giá, hai bên ký kết <strong>Hợp đồng Dịch vụ Khảo sát – Thiết kế hệ thống tưới (HD-TK)</strong> trước khi tiến hành công việc chính thức.</p>
-    <div class="sig-area">
-      <div class="sig-col"><div class="sig-ttl">KHÁCH HÀNG</div><div class="sig-sub">(Ký, ghi rõ họ tên)</div></div>
-      <div class="sig-col"><div class="sig-ttl">AN NÔNG AGRITECH</div><div class="sig-sub">(Ký, đóng dấu)</div></div>
-    </div>
   </div>
 
   <div class="footer"><span>CÔNG TY CỔ PHẦN AN NÔNG AGRITECH</span> &nbsp;·&nbsp; hethongtuoi.com &nbsp;·&nbsp; 037 242 8181 &nbsp;·&nbsp; annong@hethongtuoi.com</div>
