@@ -732,41 +732,41 @@ body{font-family:Arial,sans-serif;background:#f0f0f0;color:#1a1a1a;}
     <div id="matDoCaPhe" class="field"><label>Khoảng cách trồng (cà phê)</label>
       <select id="tcMatDo">
         <optgroup label="── Mật độ cao (>1.200 cây/ha) ──">
-          <option value="2000000">1,5×3m — ~2.222 cây/ha</option>
-          <option value="2000000">1,5×4m — ~1.667 cây/ha</option>
-          <option value="2000000">2×3m — ~1.667 cây/ha</option>
-          <option value="2000000">2×3,5m — ~1.429 cây/ha</option>
-          <option value="2000000">2×4m — ~1.250 cây/ha</option>
+          <option value="2000000" data-kc="1.5x3">1,5×3m — ~2.222 cây/ha</option>
+          <option value="2000000" data-kc="1.5x4">1,5×4m — ~1.667 cây/ha</option>
+          <option value="2000000" data-kc="2x3">2×3m — ~1.667 cây/ha</option>
+          <option value="2000000" data-kc="2x3.5">2×3,5m — ~1.429 cây/ha</option>
+          <option value="2000000" data-kc="2x4">2×4m — ~1.250 cây/ha</option>
         </optgroup>
         <optgroup label="── Mật độ vừa (800–1.200 cây/ha) ──">
-          <option value="1000000">3×3m — ~1.111 cây/ha</option>
+          <option value="1000000" data-kc="3x3">3×3m — ~1.111 cây/ha</option>
         </optgroup>
       </select>
     </div>
     <div id="matDoCaCao" class="field" style="display:none;"><label>Khoảng cách trồng (ca cao)</label>
       <select id="tcCaCaoKC">
         <optgroup label="── Dữ liệu thực tế ──">
-          <option value="9300000">3×5m — ~667 cây/ha ✅</option>
+          <option value="9300000" data-kc="3x5">3×5m — ~667 cây/ha ✅</option>
         </optgroup>
         <optgroup label="── Ước tính ──">
-          <option value="11000000">2×5m — ~1.000 cây/ha ⚠️</option>
-          <option value="8500000">3×4m — ~833 cây/ha ⚠️</option>
-          <option value="8000000">4×5m — ~500 cây/ha ⚠️</option>
+          <option value="11000000" data-kc="2x5">2×5m — ~1.000 cây/ha ⚠️</option>
+          <option value="8500000" data-kc="3x4">3×4m — ~833 cây/ha ⚠️</option>
+          <option value="8000000" data-kc="4x5">4×5m — ~500 cây/ha ⚠️</option>
         </optgroup>
       </select>
     </div>
     <div id="matDoSauRieng" class="field" style="display:none;"><label>Khoảng cách trồng (sầu riêng)</label>
       <select id="tcSauRiengKC">
         <optgroup label="── Dữ liệu thực tế ──">
-          <option value="4000000">9×20m — ~110 cây/ha ✅</option>
-          <option value="6000000">9×9m — ~123 cây/ha ✅</option>
+          <option value="4000000" data-kc="9x20" data-cpm="2">9×20m (cây đôi) — ~110 cây/ha ✅</option>
+          <option value="6000000" data-kc="9x9">9×9m — ~123 cây/ha ✅</option>
         </optgroup>
         <optgroup label="── Ước tính ──">
-          <option value="5000000">9×12m — ~93 cây/ha ⚠️</option>
-          <option value="5500000">8×8m — ~156 cây/ha ⚠️</option>
-          <option value="6500000">7×7m — ~204 cây/ha ⚠️</option>
-          <option value="7000000">6×6m — ~278 cây/ha ⚠️</option>
-          <option value="7500000">5×6m — ~333 cây/ha ⚠️</option>
+          <option value="5000000" data-kc="9x12">9×12m — ~93 cây/ha ⚠️</option>
+          <option value="5500000" data-kc="8x8">8×8m — ~156 cây/ha ⚠️</option>
+          <option value="6500000" data-kc="7x7">7×7m — ~204 cây/ha ⚠️</option>
+          <option value="7000000" data-kc="6x6">6×6m — ~278 cây/ha ⚠️</option>
+          <option value="7500000" data-kc="5x6">5×6m — ~333 cây/ha ⚠️</option>
         </optgroup>
       </select>
     </div>
@@ -1338,6 +1338,35 @@ function getTcBase(){
 
 // Cập nhật hiển thị mật độ theo loại cây (luôn hiển thị, không phụ thuộc tcCo)
 // Trả về tên cây + khoảng cách nếu là loại tự nhập
+// ── MẬT ĐỘ ──
+// Đọc data-kc của ô khoảng cách đang chọn theo loại cây.
+// Trả về {kc:'1.5x3', cayHa:2222, nhom:'cao'} hoặc null nếu cây chưa có dữ liệu.
+function matDoInfo(){
+  const crop=document.getElementById('cayTrong').value;
+  const map={'Cà phê':'tcMatDo','Ca cao':'tcCaCaoKC','Sầu riêng':'tcSauRiengKC'};
+  const selId=map[crop];
+  if(!selId) return null;
+  const sel=document.getElementById(selId);
+  if(!sel||sel.selectedIndex<0) return null;
+  const opt=sel.options[sel.selectedIndex];
+  const kc=opt.getAttribute('data-kc');
+  if(!kc) return null;
+  const parts=kc.split('x').map(Number);
+  if(parts.length!==2||!parts[0]||!parts[1]) return null;
+  const cpm=parseInt(opt.getAttribute('data-cpm')||'1');
+  const cayHa=Math.round(10000/(parts[0]*parts[1])*cpm);
+  const nhom=cayHa>1200?'cao':(cayHa>=800?'vừa':'thấp');
+  return {kc:kc, cayHa:cayHa, nhom:nhom, cpm:cpm,
+          kcText:kc.replace('x','×').replace(/\./g,',')+'m'};
+}
+
+// Chuỗi in vào báo giá, ví dụ: "1,5×3m — ~2.222 cây/ha (mật độ cao)"
+function matDoText(){
+  const m=matDoInfo();
+  if(!m) return '—';
+  return m.kcText+(m.cpm>1?' (cây đôi)':'')+' — ~'+fmt(m.cayHa)+' cây/ha (mật độ '+m.nhom+')';
+}
+
 function cayDisplay(){
   const cay=document.getElementById('cayTrong').value;
   const kc=(document.getElementById('tcMatDoKhacText')?.value||'').trim();
@@ -2155,6 +2184,7 @@ function generate(){
     <tr><td>Địa chỉ</td><td>${khDC}</td></tr>
     <tr><td>Diện tích</td><td>${ha} hecta (ha)</td></tr>
     <tr><td>Loại cây trồng</td><td>${cayDisplay()}</td></tr>
+    <tr><td>Mật độ trồng</td><td>${matDoText()}</td></tr>
     <tr><td>Địa hình</td><td>${dhn}</td></tr>
   </table>
 
@@ -2162,7 +2192,7 @@ function generate(){
   <div class="est-card">
     <div class="est-card-ttl">Ước tính ngân sách vật tư — ${ha}ha ${cay}</div>
     <table class="est-tbl">
-      <tr><td>Định mức vật tư tham khảo (dự án >10ha)</td><td>60.000.000 – 80.000.000 đ/ha</td></tr>
+      <tr><td>Định mức vật tư tham khảo</td><td>60.000.000 – 80.000.000 đ/ha</td></tr>
       <tr><td>Đơn giá áp dụng ước tính</td><td>${fmtFull(vtDg)}/ha</td></tr>
       <tr><td>Gói vật tư hệ thống tưới ${ha}ha &nbsp;(${ha} × ${fmtFull(vtDg)})</td><td>${fmtFull(ha*vtDg)}</td></tr>
       ${coTramBom?`<tr><td>Trạm bơm + hệ thống lọc (${soTram} trạm × ${fmtFull(bomPerTram)}/trạm)</td><td>${fmtFull(vtBom)}</td></tr>`:'<tr><td style="color:#888;font-style:italic;">Trạm bơm &amp; lọc</td><td style="color:#888;font-style:italic;">Khách đã có sẵn</td></tr>'}
@@ -2170,17 +2200,8 @@ function generate(){
       <tr class="tot"><td>Phí dịch vụ Khảo sát – Tư vấn – Thiết kế (5% × tổng vật tư)</td><td>${fmtFull(phiKsTkNoVat)}</td></tr>
     </table>
   </div>
-  <div style="margin:5px 0 8px;font-size:11px;line-height:2;">
-    <div style="font-size:11px;font-weight:600;color:#2E7D32;margin-bottom:6px;">Gói vật tư hệ thống tưới bao gồm các hạng mục chính:</div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
-      <div style="border:1px solid #C8E6C9;border-radius:3px;padding:5px 8px;font-size:11px;font-weight:600;color:#1B5E20;background:#F9FBE7;text-align:center;">Béc tưới & phụ kiện</div>
-      <div style="border:1px solid #C8E6C9;border-radius:3px;padding:5px 8px;font-size:11px;font-weight:600;color:#1B5E20;background:#F9FBE7;text-align:center;">Ống dẫn nước</div>
-      <div style="border:1px solid #C8E6C9;border-radius:3px;padding:5px 8px;font-size:11px;font-weight:600;color:#1B5E20;background:#F9FBE7;text-align:center;">Phụ kiện đường ống</div>
-      ${coTramBom?`<div style="border:1px solid #C8E6C9;border-radius:3px;padding:5px 8px;font-size:11px;font-weight:600;color:#1B5E20;background:#F9FBE7;text-align:center;">Trạm lọc</div>
-      <div style="border:1px solid #C8E6C9;border-radius:3px;padding:5px 8px;font-size:11px;font-weight:600;color:#1B5E20;background:#F9FBE7;text-align:center;">Trạm bơm</div>
-      <div style="border:1px solid #C8E6C9;border-radius:3px;padding:5px 8px;font-size:11px;font-weight:600;color:#1B5E20;background:#F9FBE7;text-align:center;">Tủ điện máy bơm</div>`:''}
-    </div>
-    <br><span style="color:#888;font-size:10.5px;font-style:italic;">* Dự toán vật tư chi tiết theo từng hạng mục sẽ được lập sau khi hoàn thành khảo sát và thiết kế.</span>
+  <div style="margin:5px 0 8px;font-size:10.5px;color:#888;font-style:italic;">
+    * Dự toán vật tư chi tiết theo từng hạng mục sẽ được lập sau khi hoàn thành khảo sát và thiết kế.
   </div>
   ${phuPhiLao?`<div class="notice">Phụ phí đi lại nếu có: tính thêm theo thực tế, báo riêng bằng phụ lục trước khi thực hiện.</div>`:''}
 
@@ -2222,9 +2243,7 @@ function generate(){
       <tr class="sub-row"><td colspan="5">TỔNG PHÍ DỊCH VỤ KS–TV–TK (chưa VAT) &nbsp;— 5% × ${fmtFull(vtTotal)}</td><td>${fmtFull(phiKsTkNoVat)}</td></tr>
       <tr class="vat-row"><td colspan="5">Thuế VAT (10%)</td><td>${fmtFull(vat)}</td></tr>
       <tr class="grand-row"><td colspan="5">TỔNG THANH TOÁN DỊCH VỤ KS–TV–TK (đã VAT 10%)</td><td>${fmtFull(phiKsTkVat)}</td></tr>
-      <tr><td colspan="4" style="background:#F9FBE7;padding:6px 8px;font-size:11px;color:#555;border:1px solid #D7EDD9;font-style:italic;">
-        Bằng chữ: <strong>${numToWords(phiKsTkVat)} đồng chẵn</strong> (đã bao gồm VAT 10%)</td>
-        <td colspan="2" style="background:#FFF8F0;border:1px solid #D7EDD9;padding:6px 8px;font-size:11px;color:#8D4E00;font-style:italic;">
+      <tr><td colspan="6" style="background:#FFF8F0;border:1px solid #D7EDD9;padding:6px 8px;font-size:11px;color:#8D4E00;font-style:italic;">
         ${phuPhiLao?'* Chưa gồm phụ phí đi lại':''}${tcCo?' · Thi công báo riêng':''}${hdktCo?' · HDKT báo riêng':''}</td></tr>
     </tfoot>
   </table>
@@ -2238,44 +2257,33 @@ function generate(){
     </tr></thead>
     <tbody>
       <tr><td class="c"><strong>1</strong></td><td>Đặt cọc — ký Hợp đồng Dịch vụ Khảo sát – Thiết kế</td>
-        <td class="c">${is303?'30%':'50%'}</td><td class="r">${fmtFull(dot1)} đ</td>
+        <td class="c">${is303?'30%':'50%'}</td><td class="r">${fmtFull(dot1)}</td>
         <td>Sau khi ký Hợp đồng Dịch vụ</td></tr>
       ${is303?`
       <tr><td class="c"><strong>2</strong></td><td>Thanh toán đủ 70% — nhận phương án sơ bộ</td>
-        <td class="c">40%</td><td class="r">${fmtFull(dot2)} đ</td>
+        <td class="c">40%</td><td class="r">${fmtFull(dot2)}</td>
         <td>Sau khi An Nông gửi phương án sơ bộ (loại ống, đầu tưới, công suất bơm, số ca tưới)</td></tr>
       <tr><td class="c"><strong>3</strong></td><td>Thanh toán 30% còn lại — nhận hồ sơ hoàn chỉnh</td>
-        <td class="c">30%</td><td class="r">${fmtFull(dot3)} đ</td>
+        <td class="c">30%</td><td class="r">${fmtFull(dot3)}</td>
         <td>Trước/Ngay khi nhận bàn giao hồ sơ thiết kế + dự toán vật tư đầy đủ</td></tr>
       `:`
       <tr><td class="c"><strong>2</strong></td><td>Thanh toán khi bàn giao hồ sơ thiết kế + dự toán vật tư hoàn chỉnh</td>
-        <td class="c">50%</td><td class="r">${fmtFull(dot2)} đ</td>
+        <td class="c">50%</td><td class="r">${fmtFull(dot2)}</td>
         <td>Trước/Ngay khi nhận bàn giao hồ sơ đầy đủ</td></tr>
       `}
       ${psRow}
     </tbody>
   </table>
-  <div style="font-size:11px;color:#777;margin-top:4px;font-style:italic;">${is303?`* 30% đặt cọc = ${fmtFull(dot1)}đ · 40% phương án sơ bộ = ${fmtFull(dot2)}đ · 30% bàn giao = ${fmtFull(dot3)}đ`:`* 50% = ${fmtFull(dot1)}đ/đợt`}</div>
+  <div style="font-size:11px;color:#777;margin-top:4px;font-style:italic;">${is303?`* 30% đặt cọc = ${fmtFull(dot1)} · 40% phương án sơ bộ = ${fmtFull(dot2)} · 30% bàn giao = ${fmtFull(dot3)}`:`* 50% = ${fmtFull(dot1)}/đợt`}</div>
 
   <div style="page-break-inside:avoid;break-inside:avoid;">
     <div class="sec"><div class="sec-bar"></div><div class="sec-lbl">V. Hồ Sơ Bàn Giao &amp; Điều Khoản</div></div>
     <table class="t-terms">
-      <tr><td>Bàn giao khi 100%</td><td>KMZ/KML ranh giới vườn; bản vẽ PDF hệ thống tưới (tổng thể + chi tiết thi công); bản vẽ 3D trạm bơm; dự toán vật tư Excel chi tiết; thuyết minh dự án PDF; họp trình bày phương án. <strong>Toàn bộ hồ sơ chỉ bàn giao sau khi thanh toán đủ 100%.</strong></td></tr>
-      <tr><td>Bàn giao khi 50%</td><td>Phương án sơ bộ: loại ống, đầu tưới dự kiến, đường kính ống chính, công suất bơm, số ca tưới, diện tích/ca, dung tích hồ chứa. <strong>Không bàn giao bản vẽ chi tiết và thuyết minh.</strong></td></tr>
       <tr><td>Thời gian thực hiện</td><td>10–15 ngày làm việc kể từ ngày xác nhận đủ thông tin và thanh toán đợt 1.</td></tr>
       <tr><td>Hiệu lực báo giá</td><td>7 ngày kể từ ngày lập — hết hiệu lực ngày <strong>${hieuLuc}</strong>. Sau ngày này, đơn giá có thể thay đổi theo thực tế phát sinh.</td></tr>
-      <tr><td>Điều chỉnh phương án</td><td>Tối đa <strong>3 lần điều chỉnh</strong> miễn phí trong phạm vi thiết kế đã ký kết. Từ lần thứ 4 trở đi, phụ thu theo thoả thuận giữa hai bên trước khi thực hiện.</td></tr>
-      <tr><td>Điều chỉnh phí</td><td>Phí chính thức xác nhận theo dự toán vật tư thực tế (5% × tổng vật tư chốt). Nếu diện tích thực tế hoặc khối lượng thiết kế phát sinh lớn hơn phạm vi ban đầu (ví dụ: báo giá 26ha nhưng thiết kế thực tế 30ha), phí dịch vụ được tính lại theo quy mô thực tế và thông báo trước khi thực hiện phần phát sinh.</td></tr>
-      <tr><td>Bảo mật dữ liệu</td><td>Toàn bộ hồ sơ kỹ thuật, bản vẽ, dự toán và thông tin dự án được bảo mật; không chia sẻ với bên thứ ba khi chưa thanh toán đủ 100% chi phí dịch vụ.</td></tr>
+      <tr><td>Điều chỉnh phí</td><td>Phí chính thức xác nhận theo dự toán vật tư thực tế (5% × tổng vật tư chốt). Nếu quy mô thực tế lớn hơn phạm vi ban đầu, phí dịch vụ được tính lại và thông báo trước khi thực hiện phần phát sinh.</td></tr>
       ${tcCo?`<tr><td>Lưu ý thi công</td><td><strong>Thi công lắp đặt nổi — chưa bao gồm cơ giới đào và chôn lấp đường ống.</strong> Phần đào chôn lấp nên giao khoán đội cơ giới tại địa phương để phù hợp điều kiện thực địa và tối ưu chi phí cho cả hai bên.</td></tr>`:''}
     </table>
-
-    <div class="sec"><div class="sec-bar"></div><div class="sec-lbl">VI. Xác Nhận &amp; Ký Kết</div></div>
-    <p style="font-size:12px;color:#555;margin-bottom:12px;line-height:1.7;">Sau khi xác nhận báo giá, hai bên ký kết <strong>Hợp đồng Dịch vụ Khảo sát – Thiết kế hệ thống tưới (HD-TK)</strong> trước khi tiến hành công việc chính thức.</p>
-    <div class="sig-area">
-      <div class="sig-col"><div class="sig-ttl">KHÁCH HÀNG</div><div class="sig-sub">(Ký, ghi rõ họ tên)</div></div>
-      <div class="sig-col"><div class="sig-ttl">AN NÔNG AGRITECH</div><div class="sig-sub">(Ký, đóng dấu)</div></div>
-    </div>
   </div>
 
   <div class="footer"><span>CÔNG TY CỔ PHẦN AN NÔNG AGRITECH</span> &nbsp;·&nbsp; hethongtuoi.com &nbsp;·&nbsp; 037 242 8181 &nbsp;·&nbsp; annong@hethongtuoi.com</div>
@@ -2568,6 +2576,7 @@ function generateBGTK(){
     <tr><td>Địa chỉ</td><td>${khDC}</td></tr>
     <tr><td>Diện tích</td><td>${ha} hecta (ha)</td></tr>
     <tr><td>Loại cây trồng</td><td>${cayDisplay()}</td></tr>
+    <tr><td>Mật độ trồng</td><td>${matDoText()}</td></tr>
     <tr><td>Địa hình</td><td>${dhn}</td></tr>
   </table>
 
@@ -2576,7 +2585,7 @@ function generateBGTK(){
   <div class="est-card">
     <div class="est-card-ttl">Ước tính ngân sách vật tư — ${ha}ha ${cay}</div>
     <table class="est-tbl">
-      <tr><td>Định mức vật tư tham khảo (dự án >10ha)</td><td>60.000.000 – 80.000.000 đ/ha</td></tr>
+      <tr><td>Định mức vật tư tham khảo</td><td>60.000.000 – 80.000.000 đ/ha</td></tr>
       <tr><td>Đơn giá áp dụng ước tính</td><td>${fmtFull(vtDg)}/ha</td></tr>
       <tr><td>Gói vật tư hệ thống tưới ${ha}ha &nbsp;(${ha} × ${fmtFull(vtDg)})</td><td>${fmtFull(ha*vtDg)}</td></tr>
       ${coTram
@@ -2788,7 +2797,7 @@ function generateBGTC(){
     <tfoot>
       <tr class="sub-row"><td colspan="5">TỔNG PHÍ THI CÔNG (chưa VAT)</td><td>${fmtFull(tcNoVat)}</td></tr>
       <tr class="vat-row"><td colspan="5">Thuế VAT (10%)</td><td>${fmtFull(vat)}</td></tr>
-      <tr class="grand-row"><td colspan="4">TỔNG THANH TOÁN (đã VAT)</td><td colspan="2">${fmtFull(tcVat)} đ</td></tr>
+      <tr class="grand-row"><td colspan="4">TỔNG THANH TOÁN (đã VAT)</td><td colspan="2">${fmtFull(tcVat)}</td></tr>
       <tr><td colspan="6" style="background:#F9FBE7;padding:6px 8px;font-size:11px;color:#555;font-style:italic;">
         Bằng chữ: <strong>${numToWords(tcVat)} đồng chẵn</strong></td></tr>
     </tfoot>
@@ -2952,7 +2961,7 @@ function generateBGKT(){
     <tfoot>
       <tr class="sub-row"><td colspan="5">TỔNG PHÍ DỊCH VỤ (chưa VAT)</td><td>${fmtFull(tongNoVat)}</td></tr>
       <tr class="vat-row"><td colspan="5">Thuế VAT (10%)</td><td>${fmtFull(tongVat)}</td></tr>
-      <tr class="grand-row"><td colspan="4">TỔNG THANH TOÁN (đã VAT)</td><td colspan="2">${fmtFull(tongCong)} đ</td></tr>
+      <tr class="grand-row"><td colspan="4">TỔNG THANH TOÁN (đã VAT)</td><td colspan="2">${fmtFull(tongCong)}</td></tr>
       <tr><td colspan="6" style="background:#F9FBE7;padding:6px 8px;font-size:11px;color:#555;font-style:italic;">
         Bằng chữ: <strong>${numToWords(tongCong)} đồng chẵn</strong></td></tr>
     </tfoot>
