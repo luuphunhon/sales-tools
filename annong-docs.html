@@ -828,13 +828,6 @@ body{font-family:Arial,sans-serif;background:#f0f0f0;color:#1a1a1a;}
         <div class="sub" id="calcBomSub">1 trạm × 120.000.000 đ (~20ha/trạm)</div>
       </div>
     </div>
-    <div class="field"><label>Số chuyến khảo sát</label>
-      <select id="ksSoKs">
-        <option value="1">1 chuyến</option>
-        <option value="2" selected>2 chuyến</option>
-        <option value="3">3 chuyến</option>
-      </select>
-    </div>
     <div class="field"><label>% Phí KS-TK / tổng vật tư</label>
       <select id="ksPctKs" onchange="calcAll()">
         <option value="3">3%</option>
@@ -2198,7 +2191,6 @@ function generate(){
   const khDC=document.getElementById('khDiaChi').value||'—';
   const cay=document.getElementById('cayTrong').value;
   const dhn=document.getElementById('diaHinhNote').value||'Chưa cung cấp';
-  const soKs=document.getElementById('ksSoKs').value;
   const phuPhiKs=parseFloat(document.getElementById('ksPhuPhi').value)||0;
   const phuPhiLaoVal=document.getElementById('phuPhiLao')?.value||'0';const phuPhiLao=phuPhiLaoVal!=='0';const diLaiSoTien=phuPhiLaoVal==='2'?(parseFloat(document.getElementById('diLaiSoTien')?.value)||0):0;
 
@@ -2643,13 +2635,10 @@ function generateBGTK(){
   const khDC    = document.getElementById('khDiaChi').value || '—';
   const cay     = document.getElementById('cayTrong').value;
   const dhn     = document.getElementById('diaHinhNote').value || '—';
-  const soKs    = document.getElementById('ksSoKs').value;
-
   // Tỷ lệ phân bổ nội bộ (giống BG-DV)
   const ksAmt  = Math.round(phiNoVat*0.31);
   const tkAmt  = Math.round(phiNoVat*0.55);
   const bocAmt = Math.round(phiNoVat*0.14);
-  const ksDg   = Math.round(ksAmt/parseInt(soKs));
 
   const html=`
 <div class="page">
@@ -2704,8 +2693,8 @@ function generateBGTK(){
       <tr><td class="c">1</td>
         <td><div class="sn">Khảo sát thực địa &amp; Tư vấn giải pháp kỹ thuật</div>
         <div class="sd">Thu thập dữ liệu ranh giới vườn (KMZ/KML), hiện trạng địa hình, nguồn nước, vị trí hồ chứa/trạm bơm; quay video tổng quan; tư vấn phương án hệ thống tưới phù hợp với mô hình canh tác. Bao gồm chi phí di chuyển và ăn ở đội kỹ thuật.</div></td>
-        <td class="c">Chuyến</td><td class="c">${soKs}</td>
-        <td class="r">${fmtFull(ksDg)}</td>
+        <td class="c">Gói</td><td class="c">1</td>
+        <td class="r">${fmtFull(ksAmt)}</td>
         <td class="r">${fmtFull(ksAmt)}</td></tr>
       <tr><td class="c">2</td>
         <td><div class="sn">Thiết kế hệ thống tưới</div>
