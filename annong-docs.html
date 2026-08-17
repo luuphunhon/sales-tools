@@ -710,9 +710,9 @@ body{font-family:Arial,sans-serif;background:#f0f0f0;color:#1a1a1a;}
     </select>
   </div>
   <div class="row2">
-    <div class="field"><label>Diện tích (ha)</label><input type="number" id="dtHa" value="7" min="1" step="0.5" oninput="autoSlug()"></div>
+    <div class="field"><label>Diện tích (ha)</label><input type="number" id="dtHa" value="7" min="1" step="0.5" oninput="autoSlug();autoTramBom();autoVatTu();calcAll()"></div>
     <div class="field"><label>Loại cây</label>
-      <select id="cayTrong" onchange="autoSlug();updateTcPanel();">
+      <select id="cayTrong" onchange="autoSlug();updateTcPanel();autoVatTu();calcAll();">
         <optgroup label="── Có dữ liệu mật độ ──">
           <option value="Cà phê">Cà phê</option>
           <option value="Sầu riêng">Sầu riêng</option>
@@ -802,7 +802,14 @@ body{font-family:Arial,sans-serif;background:#f0f0f0;color:#1a1a1a;}
   <!-- ── SECTION: KS-TK ── -->
   <div id="svcTKSection">
     <div class="svc-section-hdr">📐 KHẢO SÁT &amp; THIẾT KẾ (KS-TK)</div>
-    <div class="field"><label>Đơn giá vật tư (đ/ha)</label><input type="number" id="vtDonGia" value="70000000" step="5000000" oninput="calcAll()"></div>
+    <div class="field"><label>Đơn giá vật tư (đ/ha)</label><input type="number" id="vtDonGia" value="70000000" step="5000000" oninput="this._userEdited=true;calcAll()"></div>
+    <div class="field">
+      <label>Loại công việc</label>
+      <select id="loaiCongViec" onchange="autoVatTu();autoTramBom();calcAll()">
+        <option value="moi">Làm mới toàn hệ thống</option>
+        <option value="morong">Mở rộng hệ thống đã có (dùng chung trạm bơm, ống chính)</option>
+      </select>
+    </div>
     <div class="field">
       <label>Trạm bơm &amp; hệ thống lọc</label>
       <select id="coTramBom" onchange="toggleTramBom()">
@@ -813,7 +820,7 @@ body{font-family:Arial,sans-serif;background:#f0f0f0;color:#1a1a1a;}
     <div id="tramBomPanel">
       <div class="row2">
         <div class="field"><label>Số trạm bơm</label><input type="number" id="vtSoTram" value="1" min="1" max="10" step="1" oninput="calcAll()"></div>
-        <div class="field"><label>Chi phí / trạm (đ)</label><input type="number" id="vtBomPerTram" value="120000000" step="10000000" oninput="calcAll()"></div>
+        <div class="field"><label>Chi phí / trạm (đ)</label><input type="number" id="vtBomPerTram" value="120000000" step="10000000" oninput="this._userEdited=true;calcAll()"></div>
       </div>
       <div class="calc-result" style="margin-bottom:0;">
         <div class="lbl">Tổng trạm bơm + lọc</div>
@@ -826,6 +833,13 @@ body{font-family:Arial,sans-serif;background:#f0f0f0;color:#1a1a1a;}
         <option value="1">1 chuyến</option>
         <option value="2" selected>2 chuyến</option>
         <option value="3">3 chuyến</option>
+      </select>
+    </div>
+    <div class="field"><label>% Phí KS-TK / tổng vật tư</label>
+      <select id="ksPctKs" onchange="calcAll()">
+        <option value="3">3%</option>
+        <option value="4">4%</option>
+        <option value="5" selected>5%</option>
       </select>
     </div>
     <div class="field"><label>Phụ phí đi lại (nếu có, đ)</label><input type="number" id="ksPhuPhi" value="0" step="1000000"></div>
@@ -1307,6 +1321,66 @@ function syncMutualExclusive(changed){
   calcAll();
 }
 
+// ══════════════════════════════════════════════════════════════════
+// BẢNG ĐỊNH MỨC — SỬA SỐ Ở ĐÂY, KHÔNG SỬA TRONG CÔNG THỨC
+// Nguồn: WIKI AN/ban-lam-viec-so/05_TOOLS_AND_INTEGRATION/
+//        go-roi-cong-thuc-bao-gia.md   ·   Cập nhật 2026-08-02
+// ══════════════════════════════════════════════════════════════════
+const PRICING = {
+
+  // Trạm bơm + trạm lọc theo diện tích phục vụ (mục 6.6b, 6.8.5, 6.9)
+  // tron  = mua trọn gói (máy bơm + tủ + lọc + phụ kiện)
+  // choLoc = khách tự lo máy bơm, chỉ mua trạm lọc
+  tramBom: [
+    { maxHa: 3,        tron:  30000000, choLoc:  5000000, nhan: 'đến 3ha'    },
+    { maxHa: 7,        tron:  75000000, choLoc: 20000000, nhan: '3-7ha'      },
+    { maxHa: 15,       tron: 110000000, choLoc: 25000000, nhan: '7-15ha'     },
+    { maxHa: 25,       tron: 140000000, choLoc: 30000000, nhan: '15-25ha'    },
+    { maxHa: Infinity, tron: 163000000, choLoc: 36000000, nhan: 'tren 25ha'  }
+  ],
+
+  // Đơn giá vật tư gợi ý theo cây (đ/ha) — CHƯA gồm trạm bơm/lọc
+  vatTuPerHa: {
+    'Ca phe':    { min: 60000000, max: 80000000, macDinh: 70000000 },
+    'Sau rieng': { min: 30000000, max: 50000000, macDinh: 40000000 },
+    'Ca cao':    { min: 55000000, max: 70000000, macDinh: 60000000 }
+  },
+
+  // Mở rộng hệ đã có: dùng chung trạm bơm/lọc/ống chính
+  // Đo từ phụ lục Hoàng Anh 26->30ha: 27,1tr/ha so với 93,9tr/ha làm mới
+  moRongHeSo: 0.29,
+
+  // Số công/ha theo điều kiện thi công (mục 6.9.5d) — dùng cho Phần 4
+  congPerHa: { chuan: 7.0, kho: 8.25, ratKho: 9.5 },
+
+  // Phụ phí sinh hoạt bán cho khách, đ/công (mục 6.9.5c-5) — dùng cho Phần 4
+  sinhHoat: { coChoO: 130000, troBinhDan: 220000, troKhuDat: 280000 }
+};
+
+// Tự điền đơn giá vật tư theo cây trồng. Không đè nếu nhân viên đã tự sửa.
+// Nếu là mở rộng hệ đã có thì nhân hệ số moRongHeSo.
+function autoVatTu(){
+  const el=document.getElementById('vtDonGia');
+  if(!el||el._userEdited) return;
+  const cay=boDau(document.getElementById('cayTrong')?.value||'');
+  const b=PRICING.vatTuPerHa[cay];
+  if(!b) return;
+  const laMoRong=document.getElementById('loaiCongViec')?.value==='morong';
+  el.value = Math.round(b.macDinh * (laMoRong?PRICING.moRongHeSo:1));
+}
+
+// Tra bậc trạm bơm theo diện tích
+function tramBomTheoHa(ha){
+  for(const b of PRICING.tramBom){ if(ha<=b.maxHa) return b; }
+  return PRICING.tramBom[PRICING.tramBom.length-1];
+}
+
+// Bỏ dấu tiếng Việt để tra bảng vatTuPerHa
+function boDau(s){
+  return (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'')
+                .replace(/đ/g,'d').replace(/Đ/g,'D').trim();
+}
+
 // Sync địa hình → hidden input cho thi công
 function syncTcDiaHinh(sel){
   const val=sel.value;
@@ -1502,15 +1576,18 @@ function calcAll(){
   const vtDg=parseFloat(document.getElementById('vtDonGia').value)||70000000;
   const soTram=parseInt(document.getElementById('vtSoTram').value)||1;
   const bomPerTram=parseFloat(document.getElementById('vtBomPerTram').value)||120000000;
-  const coTramBom=document.getElementById('coTramBom').value==='1';
+  const laMoRong=document.getElementById('loaiCongViec')?.value==='morong';
+  const coTramBom=!laMoRong && document.getElementById('coTramBom').value==='1';
   const vtBom=coTramBom?soTram*bomPerTram:0;
   document.getElementById('calcBomVal').textContent=coTramBom?fmtFull(vtBom):'0 đ (không báo)';
   document.getElementById('calcBomSub').textContent=coTramBom?soTram+' trạm × '+fmtFull(bomPerTram)+' (~20ha/trạm tiêu chuẩn)':'Khách đã có sẵn máy bơm';
   const vtTotal=ha*vtDg+vtBom;
-  const phiKsTkRaw=vtTotal*0.05;
+  const pctKs=(parseFloat(document.getElementById('ksPctKs')?.value)||5)/100;
+  const phiKsTkRaw=vtTotal*pctKs;
   const phiKsTk=roundFee(phiKsTkRaw);
   document.getElementById('calcKsTKVal').textContent=fmtFull(phiKsTk)+(phiKsTkRaw!==phiKsTk?' (đã làm tròn)':'');
-  document.getElementById('calcKsTKSub').textContent='5% × '+fmtFull(vtTotal)+' tổng vật tư';
+  document.getElementById('calcKsTKSub').textContent=Math.round(pctKs*100)+'% × '+fmtFull(vtTotal)+' tổng vật tư';
+  document.querySelector('#calcKsTK .lbl').textContent='Phí KS-TK ('+Math.round(pctKs*100)+'% vật tư)';
 
   // TC
   const tcCo=document.getElementById('tcCo').value==='1';
@@ -1551,7 +1628,21 @@ function calcAll(){
 function toggleTramBom(){
   const has=document.getElementById('coTramBom').value==='1';
   document.getElementById('tramBomPanel').style.display=has?'block':'none';
+  autoTramBom();
   calcAll();
+}
+
+// Tự điền chi phí trạm bơm theo bậc diện tích.
+// Không đè nếu nhân viên đã tự sửa ô đó.
+function autoTramBom(){
+  const el=document.getElementById('vtBomPerTram');
+  if(!el||el._userEdited) return;
+  const ha=parseFloat(document.getElementById('dtHa').value)||0;
+  const soTram=parseInt(document.getElementById('vtSoTram').value)||1;
+  if(!ha) return;
+  const bac=tramBomTheoHa(ha/soTram);
+  const coBom=document.getElementById('coTramBom').value==='1';
+  el.value = coBom ? bac.tron : bac.choLoc;
 }
 
 // ── VATTU ITEMS MANAGEMENT ──
@@ -2087,7 +2178,8 @@ function generate(){
   const coTramBom=document.getElementById('coTramBom').value==='1';
   const vtBom=coTramBom?soTram*bomPerTram:0;
   const vtTotal=ha*vtDg+vtBom;
-  const phiKsTkNoVat=roundFee(vtTotal*0.05);
+  const pctKs=(parseFloat(document.getElementById('ksPctKs')?.value)||5)/100;
+  const phiKsTkNoVat=roundFee(vtTotal*pctKs);
   const phiKsTkVat=roundFee(phiKsTkNoVat*1.1);
   const vat=phiKsTkVat-phiKsTkNoVat;
   const ttOpt=document.getElementById('ksTTOption')?.value||'50-50';
@@ -2197,7 +2289,7 @@ function generate(){
       <tr><td>Gói vật tư hệ thống tưới ${ha}ha &nbsp;(${ha} × ${fmtFull(vtDg)})</td><td>${fmtFull(ha*vtDg)}</td></tr>
       ${coTramBom?`<tr><td>Trạm bơm + hệ thống lọc (${soTram} trạm × ${fmtFull(bomPerTram)}/trạm)</td><td>${fmtFull(vtBom)}</td></tr>`:'<tr><td style="color:#888;font-style:italic;">Trạm bơm &amp; lọc</td><td style="color:#888;font-style:italic;">Khách đã có sẵn</td></tr>'}
       <tr class="tot"><td>Tổng vật tư ước tính</td><td>${fmtFull(vtTotal)}</td></tr>
-      <tr class="tot"><td>Phí dịch vụ Khảo sát – Tư vấn – Thiết kế (5% × tổng vật tư)</td><td>${fmtFull(phiKsTkNoVat)}</td></tr>
+      <tr class="tot"><td>Phí dịch vụ Khảo sát – Tư vấn – Thiết kế (${Math.round(pctKs*100)}% × tổng vật tư)</td><td>${fmtFull(phiKsTkNoVat)}</td></tr>
     </table>
   </div>
   <div style="margin:5px 0 8px;font-size:10.5px;color:#888;font-style:italic;">
@@ -2240,7 +2332,7 @@ function generate(){
       ${phuPhiRow}${tcRow}${tcCo?'':hdktRow}
     </tbody>
     <tfoot>
-      <tr class="sub-row"><td colspan="5">TỔNG PHÍ DỊCH VỤ KS–TV–TK (chưa VAT) &nbsp;— 5% × ${fmtFull(vtTotal)}</td><td>${fmtFull(phiKsTkNoVat)}</td></tr>
+      <tr class="sub-row"><td colspan="5">TỔNG PHÍ DỊCH VỤ KS–TV–TK (chưa VAT) &nbsp;— ${Math.round(pctKs*100)}% × ${fmtFull(vtTotal)}</td><td>${fmtFull(phiKsTkNoVat)}</td></tr>
       <tr class="vat-row"><td colspan="5">Thuế VAT (10%)</td><td>${fmtFull(vat)}</td></tr>
       <tr class="grand-row"><td colspan="5">TỔNG THANH TOÁN DỊCH VỤ KS–TV–TK (đã VAT 10%)</td><td>${fmtFull(phiKsTkVat)}</td></tr>
       <tr><td colspan="6" style="background:#FFF8F0;border:1px solid #D7EDD9;padding:6px 8px;font-size:11px;color:#8D4E00;font-style:italic;">
