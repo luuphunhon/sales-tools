@@ -731,15 +731,16 @@ body{font-family:Arial,sans-serif;background:#f0f0f0;color:#1a1a1a;}
   <div id="matDoWrapper">
     <div id="matDoCaPhe" class="field"><label>Khoảng cách trồng (cà phê)</label>
       <select id="tcMatDo">
-        <optgroup label="── Mật độ cao (>1.200 cây/ha) ──">
-          <option value="2000000" data-kc="1.5x3">1,5×3m — ~2.222 cây/ha</option>
-          <option value="2000000" data-kc="1.5x4">1,5×4m — ~1.667 cây/ha</option>
-          <option value="2000000" data-kc="2x3">2×3m — ~1.667 cây/ha</option>
-          <option value="2000000" data-kc="2x3.5">2×3,5m — ~1.429 cây/ha</option>
-          <option value="2000000" data-kc="2x4">2×4m — ~1.250 cây/ha</option>
+        <optgroup label="── Đã báo giá thực tế ──">
+          <option value="2000000" data-kc="1.5x3">1,5×3m — ~2.222 cây/ha ✅</option>
+          <option value="2000000" data-kc="1.8x3">1,8×3m — ~1.852 cây/ha ✅ (Anh Sao Liêu)</option>
+          <option value="2000000" data-kc="2x3">2×3m — ~1.667 cây/ha ✅</option>
         </optgroup>
-        <optgroup label="── Mật độ vừa (800–1.200 cây/ha) ──">
-          <option value="1000000" data-kc="3x3">3×3m — ~1.111 cây/ha</option>
+        <optgroup label="── Ước tính ──">
+          <option value="2000000" data-kc="2x3.5">2×3,5m — ~1.429 cây/ha ⚠️</option>
+          <option value="2000000" data-kc="1.5x4">1,5×4m — ~1.667 cây/ha ⚠️</option>
+          <option value="2000000" data-kc="2x4">2×4m — ~1.250 cây/ha ⚠️</option>
+          <option value="1000000" data-kc="3x3">3×3m — ~1.111 cây/ha ⚠️</option>
         </optgroup>
       </select>
     </div>
@@ -763,6 +764,26 @@ body{font-family:Arial,sans-serif;background:#f0f0f0;color:#1a1a1a;}
           <option value="6000000" data-kc="9x9" selected>9×9m — ~123 cây/ha ✅ (Vinamit 100ha)</option>
           <option value="4000000" data-kc="9x20" data-cpm="2">9×20m (cây đôi) — ~111 cây/ha ✅</option>
           <option value="5000000" data-kc="10x10">10×10m — ~100 cây/ha ✅ (Anh Chương 10ha)</option>
+        </optgroup>
+      </select>
+    </div>
+    <div id="matDoCau" class="field" style="display:none;"><label>Khoảng cách trồng (cau)</label>
+      <select id="tcCauKC">
+        <optgroup label="── Đã báo giá thực tế ──">
+          <option value="3000000" data-kc="2.2x2.2">2,2×2,2m — ~2.066 cây/ha ✅ (Bác Hương 2,5ha Chư Pưh)</option>
+        </optgroup>
+        <optgroup label="── Ước tính ──">
+          <option value="3000000" data-kc="2x2">2×2m — ~2.500 cây/ha ⚠️</option>
+          <option value="2500000" data-kc="2x3">2×3m — ~1.667 cây/ha ⚠️</option>
+        </optgroup>
+      </select>
+    </div>
+    <div id="matDoChuoi" class="field" style="display:none;"><label>Khoảng cách trồng (chuối)</label>
+      <select id="tcChuoiKC">
+        <optgroup label="── Ước tính ──">
+          <option value="2500000" data-kc="2x2.5">2×2,5m — ~2.000 cây/ha ⚠️</option>
+          <option value="2800000" data-kc="2x3">2×3m — ~1.667 cây/ha ⚠️</option>
+          <option value="3000000" data-kc="3x3">3×3m — ~1.111 cây/ha ⚠️</option>
         </optgroup>
       </select>
     </div>
@@ -1395,6 +1416,10 @@ function getTcBase(){
     return parseInt(document.getElementById('tcCaCaoKC').value||9300000);
   } else if(crop==='Sầu riêng'){
     return parseInt(document.getElementById('tcSauRiengKC').value||6000000);
+  } else if(crop==='Cau'){
+    return parseInt(document.getElementById('tcCauKC').value||3000000);
+  } else if(crop==='Chuối'){
+    return parseInt(document.getElementById('tcChuoiKC').value||2800000);
   }
   return 8000000;
 }
@@ -1406,7 +1431,7 @@ function getTcBase(){
 // Trả về {kc:'1.5x3', cayHa:2222, nhom:'cao'} hoặc null nếu cây chưa có dữ liệu.
 function matDoInfo(){
   const crop=document.getElementById('cayTrong').value;
-  const map={'Cà phê':'tcMatDo','Ca cao':'tcCaCaoKC','Sầu riêng':'tcSauRiengKC'};
+  const map={'Cà phê':'tcMatDo','Ca cao':'tcCaCaoKC','Sầu riêng':'tcSauRiengKC','Cau':'tcCauKC','Chuối':'tcChuoiKC'};
   const selId=map[crop];
   if(!selId) return null;
   const sel=document.getElementById(selId);
@@ -1438,10 +1463,12 @@ function cayDisplay(){
 
 function updateTcPanel(){
   const crop=document.getElementById('cayTrong').value;
-  const hasData=['Cà phê','Ca cao','Sầu riêng'];
+  const hasData=['Cà phê','Ca cao','Sầu riêng','Cau','Chuối'];
   document.getElementById('matDoCaPhe').style.display=crop==='Cà phê'?'block':'none';
   document.getElementById('matDoCaCao').style.display=crop==='Ca cao'?'block':'none';
   document.getElementById('matDoSauRieng').style.display=crop==='Sầu riêng'?'block':'none';
+  document.getElementById('matDoCau').style.display=crop==='Cau'?'block':'none';
+  document.getElementById('matDoChuoi').style.display=crop==='Chuối'?'block':'none';
   document.getElementById('matDoKhac').style.display=!hasData.includes(crop)?'block':'none';
 }
 function addDays(dateStr,days){
