@@ -2496,16 +2496,18 @@ async function runResearch(){
       btn.disabled=false; btn.textContent='🔍 Tổng hợp bằng AI';
     }
   } else {
-    // ── Fallback: copy prompt & mở ChatGPT ──
-    statusEl.textContent='⚡ Server local chưa chạy — copy prompt & mở ChatGPT...';
-    navigator.clipboard.writeText(prompt).then(()=>{
-      window.open('https://chatgpt.com/','_blank');
-      statusEl.textContent='✅ Đã copy! Mở ChatGPT → ⌘V để paste.';
-    }).catch(()=>{
-      window.open('https://chatgpt.com/','_blank');
-      statusEl.textContent='⚠️ Mở ChatGPT — dán prompt thủ công.';
-    });
-    setTimeout(()=>{statusEl.textContent='';},6000);
+    // ── Fallback: hiện hướng dẫn + copy prompt ──
+    resultEl.value='⚠️ Chưa kết nối được AI local.\n\nĐể dùng AI thật:\n  1. Mở Terminal\n  2. Chạy: python3 ai-server.py\n  3. Mở: http://localhost:5199/annong-docs.html\n\n──────────────────────────────\nHoặc bấm nút bên dưới để copy prompt → dán vào ChatGPT thủ công.';
+    statusEl.textContent='';
+    btn.textContent='📋 Copy prompt → mở ChatGPT';
+    btn.onclick=()=>{
+      navigator.clipboard.writeText(prompt).then(()=>{
+        window.open('https://chatgpt.com/','_blank');
+        statusEl.textContent='✅ Đã copy! Paste vào ChatGPT → Enter.';
+        setTimeout(()=>{statusEl.textContent='';},5000);
+      });
+    };
+    setTimeout(()=>{btn.textContent='🔍 Tổng hợp bằng AI'; btn.onclick=runResearch;},8000);
   }
 }
 
