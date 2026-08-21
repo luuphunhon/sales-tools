@@ -441,16 +441,6 @@ body{font-family:Arial,sans-serif;background:#f0f0f0;color:#1a1a1a;}
   <!-- DA — fields bổ sung (khớp cấu trúc WIKI AN wiki/khach-hang/) -->
   <div id="daFields" style="display:none">
 
-    <!-- ── AI RESEARCH ── -->
-    <div style="background:#0a1f0a;border:1px solid #2E7D32;border-radius:6px;padding:10px;margin-bottom:10px;">
-      <div style="font-size:10px;color:#81C784;letter-spacing:.4px;font-weight:700;margin-bottom:4px;">🤖 NGHIÊN CỨU KHÁCH HÀNG (ChatGPT)</div>
-      <div style="font-size:11px;color:#4a7a4a;margin-bottom:8px;line-height:1.5;">Dán URL website, YouTube, Facebook... → app tạo prompt → mở ChatGPT → paste → kết quả về ngay.</div>
-      <textarea id="daAiUrls" placeholder="Dán link vào đây, mỗi link một dòng&#10;VD: https://example.com&#10;https://youtube.com/watch?v=..." style="width:100%;height:68px;background:#062806;border:1px solid #2E7D32;border-radius:4px;color:#C8E6C9;font-size:11.5px;padding:6px;box-sizing:border-box;resize:vertical;margin-bottom:6px;"></textarea>
-      <button onclick="runResearch()" id="daAiRunBtn" style="width:100%;padding:9px;background:#1a6e1a;color:#fff;font-size:13px;font-weight:700;border:none;border-radius:4px;cursor:pointer;margin-bottom:6px;">🔍 Tổng hợp bằng AI</button>
-      <div id="daAiStatus" style="font-size:11px;color:#81C784;text-align:center;min-height:14px;margin-bottom:6px;"></div>
-      <textarea id="daAiResult" placeholder="Kết quả AI hiện ở đây..." style="width:100%;height:130px;background:#041504;border:1px solid #1a4a1a;border-radius:4px;color:#C8E6C9;font-size:11.5px;padding:6px;box-sizing:border-box;resize:vertical;line-height:1.6;"></textarea>
-    </div>
-
     <div style="font-size:10px;color:#4a7a4a;background:#062806;border-radius:3px;padding:4px 8px;margin-bottom:8px;letter-spacing:.3px;">
       THÔNG TIN LIÊN HỆ BỔ SUNG
     </div>
@@ -2416,100 +2406,6 @@ function generate(){
 // ══════════════════════════════════════════════════════
 
 // ── GENERATE TTDA (Phiếu thu thập thông tin dự án) ─────
-const AI_SERVER='http://localhost:5199';
-let _aiServerOk=null; // null=chưa check, true/false
-
-async function checkAiServer(){
-  if(_aiServerOk!==null) return _aiServerOk;
-  try{
-    const r=await fetch(AI_SERVER+'/api/ping',{signal:AbortSignal.timeout(800)});
-    _aiServerOk=r.ok;
-  }catch{_aiServerOk=false;}
-  return _aiServerOk;
-}
-
-function buildResearchPrompt(){
-  const urls=(document.getElementById('daAiUrls')?.value||'').trim();
-  const khTen=(document.getElementById('khTen')?.value||'').trim();
-  const cayTrong=(document.getElementById('cayTrong')?.value||'').trim();
-  const urlList=urls?urls.split('\n').map(u=>u.trim()).filter(Boolean):[];
-  const urlBlock=urlList.length?urlList.map(u=>'- '+u).join('\n'):'(chưa có link — dùng thông tin sơ bộ bên dưới)';
-  const ctx=[];
-  if(khTen) ctx.push('Tên: '+khTen);
-  if(cayTrong) ctx.push('Cây trồng: '+cayTrong);
-  return `Bạn là chuyên gia nghiên cứu khách hàng B2B nông nghiệp cho An Nông Agritech (hệ thống tưới nhỏ giọt, phun mưa, điện mặt trời nông nghiệp — phục vụ nông dân và doanh nghiệp tại Tây Nguyên và cả nước).${ctx.length?'\nThông tin sơ bộ: '+ctx.join(', '):''}
-
-Nghiên cứu các nguồn sau về khách hàng/đối tác tiềm năng:
-${urlBlock}
-
-Tổng hợp ngắn gọn theo 4 mục (dưới 300 từ, tiếng Việt):
-
-1. Họ là ai? — Tên, quy mô, địa bàn, loại hình
-2. Họ làm gì? — Lĩnh vực, cây trồng, mô hình kinh doanh
-3. Họ hướng đến điều gì? — Mở rộng, tự động hóa, tiết kiệm chi phí...
-4. An Nông giúp được gì? — Giải pháp tưới, điện mặt trời, tự động hóa — liên kết cụ thể với nhu cầu`;
-}
-
-async function runResearch(){
-  const prompt=buildResearchPrompt();
-  const statusEl=document.getElementById('daAiStatus');
-  const resultEl=document.getElementById('daAiResult');
-  const btn=document.getElementById('daAiRunBtn');
-  const serverUp=await checkAiServer();
-
-  if(serverUp){
-    // ── Chế độ LOCAL: stream từ server ──
-    resultEl.value='';
-    btn.disabled=true; btn.textContent='⏳ Đang tổng hợp...';
-    statusEl.textContent='🟢 Đang dùng AI local...';
-    try{
-      const resp=await fetch(AI_SERVER+'/api/research',{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({prompt})
-      });
-      const reader=resp.body.getReader();
-      const dec=new TextDecoder();
-      let buf='';
-      while(true){
-        const {done,value}=await reader.read();
-        if(done) break;
-        buf+=dec.decode(value,{stream:true});
-        const parts=buf.split('\n\n');
-        buf=parts.pop();
-        for(const part of parts){
-          if(!part.startsWith('data: ')) continue;
-          const raw=part.slice(6).trim();
-          if(raw==='[DONE]') break;
-          try{
-            const j=JSON.parse(raw);
-            if(j.text){resultEl.value+=j.text; resultEl.scrollTop=resultEl.scrollHeight;}
-          }catch{}
-        }
-      }
-      statusEl.textContent='✅ Hoàn thành';
-      setTimeout(()=>{statusEl.textContent='';},3000);
-    }catch(e){
-      statusEl.textContent='❌ Lỗi: '+e.message;
-      _aiServerOk=null; // reset để check lại lần sau
-    }finally{
-      btn.disabled=false; btn.textContent='🔍 Tổng hợp bằng AI';
-    }
-  } else {
-    // ── Fallback: hiện hướng dẫn + copy prompt ──
-    resultEl.value='⚠️ Chưa kết nối được AI local.\n\nĐể dùng AI thật:\n  1. Mở Terminal\n  2. Chạy: python3 ai-server.py\n  3. Mở: http://localhost:5199/annong-docs.html\n\n──────────────────────────────\nHoặc bấm nút bên dưới để copy prompt → dán vào ChatGPT thủ công.';
-    statusEl.textContent='';
-    btn.textContent='📋 Copy prompt → mở ChatGPT';
-    btn.onclick=()=>{
-      navigator.clipboard.writeText(prompt).then(()=>{
-        window.open('https://chatgpt.com/','_blank');
-        statusEl.textContent='✅ Đã copy! Paste vào ChatGPT → Enter.';
-        setTimeout(()=>{statusEl.textContent='';},5000);
-      });
-    };
-    setTimeout(()=>{btn.textContent='🔍 Tổng hợp bằng AI'; btn.onclick=runResearch;},8000);
-  }
-}
 
 function generateTTDA(){
   const soBg   = document.getElementById('bgSo')?.value||'';
