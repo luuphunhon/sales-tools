@@ -2388,7 +2388,7 @@ function generate(){
     <table class="t-terms">
       <tr><td>Thời gian thực hiện</td><td>10–15 ngày làm việc kể từ ngày xác nhận đủ thông tin và thanh toán đợt 1.</td></tr>
       <tr><td>Hiệu lực báo giá</td><td>7 ngày kể từ ngày lập — hết hiệu lực ngày <strong>${hieuLuc}</strong>. Sau ngày này, đơn giá có thể thay đổi theo thực tế phát sinh.</td></tr>
-      <tr><td>Điều chỉnh phí</td><td>Phí chính thức xác nhận theo dự toán vật tư thực tế (5% × tổng vật tư chốt). Nếu quy mô thực tế lớn hơn phạm vi ban đầu, phí dịch vụ được tính lại và thông báo trước khi thực hiện phần phát sinh.</td></tr>
+      <tr><td>Điều chỉnh phí</td><td>Phí chính thức xác nhận theo dự toán vật tư thực tế (${Math.round(pctKs*100)}% × tổng vật tư chốt). Nếu quy mô thực tế lớn hơn phạm vi ban đầu, phí dịch vụ được tính lại và thông báo trước khi thực hiện phần phát sinh.</td></tr>
       ${tcCo?`<tr><td>Lưu ý thi công</td><td><strong>Thi công lắp đặt nổi — chưa bao gồm cơ giới đào và chôn lấp đường ống.</strong> Phần đào chôn lấp nên giao khoán đội cơ giới tại địa phương để phù hợp điều kiện thực địa và tối ưu chi phí cho cả hai bên.</td></tr>`:''}
     </table>
   </div>
@@ -2642,7 +2642,8 @@ function generateBGTK(){
   const coTram= document.getElementById('coTramBom').value==='1';
   const vtBom = coTram ? soTram*bomPT : 0;
   const vtTotal = ha*vtDg + vtBom;
-  const phiNoVat = roundFee(vtTotal*0.05);
+  const pctKs=(parseFloat(document.getElementById('ksPctKs')?.value)||5)/100;
+  const phiNoVat = roundFee(vtTotal*pctKs);
   const vat      = roundFee(phiNoVat*0.1);
   const phiVat   = phiNoVat + vat;
   const dot1     = roundFee(phiVat*0.5);
@@ -2696,7 +2697,7 @@ function generateBGTK(){
         ? `<tr><td>Trạm bơm + hệ thống lọc (${soTram} trạm × ${fmtFull(bomPT)}/trạm)</td><td>${fmtFull(vtBom)}</td></tr>`
         : `<tr><td style="color:#888;font-style:italic;">Trạm bơm &amp; lọc</td><td style="color:#888;font-style:italic;">Khách đã có sẵn</td></tr>`}
       <tr class="tot"><td>Tổng vật tư ước tính</td><td>${fmtFull(vtTotal)}</td></tr>
-      <tr class="tot"><td>Phí dịch vụ Khảo sát – Tư vấn – Thiết kế (5% × tổng vật tư)</td><td>${fmtFull(phiNoVat)}</td></tr>
+      <tr class="tot"><td>Phí dịch vụ Khảo sát – Tư vấn – Thiết kế (${Math.round(pctKs*100)}% × tổng vật tư)</td><td>${fmtFull(phiNoVat)}</td></tr>
     </table>
   </div>
   <div style="font-size:11px;color:#888;margin:4px 0 8px;font-style:italic;">
@@ -2733,7 +2734,7 @@ function generateBGTK(){
         <td class="r">${fmtFull(bocAmt)}</td></tr>
     </tbody>
     <tfoot>
-      <tr class="sub-row"><td colspan="5">TỔNG PHÍ DỊCH VỤ KS–TV–TK (chưa VAT) &nbsp;— 5% × ${fmtFull(vtTotal)}</td><td>${fmtFull(phiNoVat)}</td></tr>
+      <tr class="sub-row"><td colspan="5">TỔNG PHÍ DỊCH VỤ KS–TV–TK (chưa VAT) &nbsp;— ${Math.round(pctKs*100)}% × ${fmtFull(vtTotal)}</td><td>${fmtFull(phiNoVat)}</td></tr>
       <tr class="vat-row"><td colspan="5">Thuế VAT (10%)</td><td>${fmtFull(vat)}</td></tr>
       <tr class="grand-row"><td colspan="5">TỔNG THANH TOÁN (đã VAT 10%)</td><td>${fmtFull(phiVat)}</td></tr>
     </tfoot>
@@ -2766,7 +2767,7 @@ function generateBGTK(){
     <table class="t-terms">
       <tr><td>Thời gian thực hiện</td><td>10–15 ngày làm việc kể từ khi xác nhận đủ thông tin và thanh toán đợt 1.</td></tr>
       <tr><td>Hiệu lực báo giá</td><td>7 ngày kể từ ngày lập — hết hiệu lực ngày <strong>${hieuLuc}</strong>. Sau ngày này đơn giá có thể thay đổi.</td></tr>
-      <tr><td>Điều chỉnh phí</td><td>Phí chính thức tính theo dự toán vật tư thực tế (5% × tổng vật tư chốt). Nếu quy mô thực tế lớn hơn phạm vi ban đầu, phí được tính lại theo quy mô thực tế và thông báo trước khi thực hiện phần phát sinh.</td></tr>
+      <tr><td>Điều chỉnh phí</td><td>Phí chính thức tính theo dự toán vật tư thực tế (${Math.round(pctKs*100)}% × tổng vật tư chốt). Nếu quy mô thực tế lớn hơn phạm vi ban đầu, phí được tính lại theo quy mô thực tế và thông báo trước khi thực hiện phần phát sinh.</td></tr>
     </table>
   </div>
 
